@@ -52,10 +52,6 @@ query_range:
         # Define o tamanho máximo do cache em megabytes.
         max_size_mb: 100
 
-limits_config:
-  # Habilita a agregação de métricas.
-  metric_aggregation_enabled: true
-
 schema_config:
   configs:
     - # Define a data inicial de utilização deste esquema de armazenamento.
@@ -79,12 +75,7 @@ schema_config:
         period: 24h
 
 pattern_ingester:
-  # Habilita a identificação de padrões nos registros.
-  enabled: true
-
-  metric_aggregation:
-    # Endereço do Loki utilizado para enviar métricas agregadas.
-    loki_address: localhost:3100
+  enabled: false
 
 ruler:
   # Endereço do Alertmanager responsável por receber alertas.
