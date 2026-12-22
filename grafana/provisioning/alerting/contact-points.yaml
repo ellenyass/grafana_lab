@@ -1,0 +1,11 @@
+apiVersion: 1
+contactPoints:
+  - orgId: 1
+    name: Telegram Monitor
+    receivers:
+      - uid: telegram-monitor
+        type: telegram
+        disableResolveMessage: false
+        settings:
+          bottoken: 9059964653:AAFqBLhXtWx5Z9MPufRku5a_CuM7X5GzYaw
+          chatid: "9119391585"

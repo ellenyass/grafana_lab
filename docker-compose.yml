@@ -1,101 +1,89 @@
-# Define os serviços que compõem a infraestrutura
 services:
-  # Aplicação principal desenvolvida em Python com Flask
-  carnivorous-garden:
+  node-app:
     build:
-      context: .
+      context: ./node-app
       dockerfile: Dockerfile
-
-    container_name: carnivorous-garden
-
+    container_name: node-lab-app
     ports:
-      - "5005:5005"
-
-    # logs/app.log no host é lido pelo Alloy em /tmp/app-logs/app.log
+      - "8080:8080"
     volumes:
       - ./logs:/app/logs
-
     networks:
-      - loki
-
+      - monitoring
     restart: unless-stopped
 
-  # Serviço responsável pela coleta e encaminhamento dos logs
-  alloy:
-    image: grafana/alloy:latest
-
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: prometheus
     ports:
-      - "12345:12345"
-
+      - "9090:9090"
     volumes:
-      - ./alloy-config.alloy:/etc/alloy/config.alloy:ro
-      - ./logs:/tmp/app-logs
-
-    command: run --server.http.listen-addr=0.0.0.0:12345 --storage.path=/var/lib/alloy/data /etc/alloy/config.alloy
-
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --web.enable-lifecycle
     depends_on:
-      - carnivorous-garden
-      - loki
-
+      - node-app
     networks:
-      - loki
-
+      - monitoring
     restart: unless-stopped
 
-  # Serviço responsável pelo armazenamento e consulta dos logs
-  loki:
-    image: grafana/loki:3.0.0
-
-    ports:
-      - "3100:3100"
-
-    volumes:
-      - ./loki-config.yaml:/etc/loki/local-config.yaml:ro
-
-    command: -config.file=/etc/loki/local-config.yaml
-
-    networks:
-      - loki
-
-    restart: unless-stopped
-
-  # Serviço responsável pela visualização e análise dos dados
   grafana:
     image: grafana/grafana:latest
-
-    environment:
-      - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
-      - GF_AUTH_ANONYMOUS_ENABLED=true
-      - GF_AUTH_BASIC_ENABLED=false
-
+    container_name: grafana
     ports:
       - "3000:3000"
-
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_BASIC_ENABLED: "false"
+      GF_UNIFIED_ALERTING_ENABLED: "true"
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning
+    depends_on:
+      - prometheus
+    networks:
+      - monitoring
     entrypoint:
       - /bin/sh
       - -c
       - |
-        mkdir -p /etc/grafana/provisioning/datasources
-        cat <<'EOF' > /etc/grafana/provisioning/datasources/loki.yaml
+        mkdir -p /etc/grafana/provisioning/alerting
+        if [ -n "$$TELEGRAM_BOT_TOKEN" ] && [ -n "$$TELEGRAM_CHAT_ID" ]; then
+          cat > /etc/grafana/provisioning/alerting/contact-points.yaml <<EOF
         apiVersion: 1
-        datasources:
-          - name: Loki
-            type: loki
-            access: proxy
-            url: http://loki:3100
-            isDefault: true
-            editable: true
+        contactPoints:
+          - orgId: 1
+            name: Telegram Monitor
+            receivers:
+              - uid: telegram-monitor
+                type: telegram
+                disableResolveMessage: false
+                settings:
+                  bottoken: $$TELEGRAM_BOT_TOKEN
+                  chatid: "$$TELEGRAM_CHAT_ID"
         EOF
+          cat > /etc/grafana/provisioning/alerting/policies.yaml <<EOF
+        apiVersion: 1
+        policies:
+          - orgId: 1
+            receiver: Telegram Monitor
+            group_by:
+              - grafana_folder
+              - alertname
+            group_wait: 30s
+            group_interval: 5m
+            repeat_interval: 4h
+        EOF
+        else
+          echo "Telegram não configurado: defina TELEGRAM_BOT_TOKEN e TELEGRAM_CHAT_ID no arquivo .env"
+          rm -f /etc/grafana/provisioning/alerting/policies.yaml 2>/dev/null || true
+        fi
         exec /run.sh
-
-    depends_on:
-      - loki
-
-    networks:
-      - loki
-
     restart: unless-stopped
 
 networks:
-  loki:
+  monitoring:
     driver: bridge

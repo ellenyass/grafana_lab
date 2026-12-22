@@ -1,0 +1,14 @@
+{
+  "name": "grafana-lab-node",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aplicação Node.js de laboratório — logs e métricas Prometheus",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "prom-client": "^15.1.3"
+  }
+}

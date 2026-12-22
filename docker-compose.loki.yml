@@ -1,0 +1,74 @@
+# Stack anterior (Flask + Alloy + Loki) — uso: docker compose -f docker-compose.loki.yml up -d
+services:
+  carnivorous-garden:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: carnivorous-garden
+    ports:
+      - "5005:5005"
+    volumes:
+      - ./logs:/app/logs
+    networks:
+      - loki
+    restart: unless-stopped
+
+  alloy:
+    image: grafana/alloy:latest
+    ports:
+      - "12345:12345"
+    volumes:
+      - ./alloy-config.alloy:/etc/alloy/config.alloy:ro
+      - ./logs:/tmp/app-logs
+    command: run --server.http.listen-addr=0.0.0.0:12345 --storage.path=/var/lib/alloy/data /etc/alloy/config.alloy
+    depends_on:
+      - carnivorous-garden
+      - loki
+    networks:
+      - loki
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:3.0.0
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./loki-config.yaml:/etc/loki/local-config.yaml:ro
+    command: -config.file=/etc/loki/local-config.yaml
+    networks:
+      - loki
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    environment:
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_BASIC_ENABLED=false
+    ports:
+      - "3000:3000"
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        mkdir -p /etc/grafana/provisioning/datasources
+        cat <<'EOF' > /etc/grafana/provisioning/datasources/loki.yaml
+        apiVersion: 1
+        datasources:
+          - name: Loki
+            type: loki
+            access: proxy
+            url: http://loki:3100
+            isDefault: true
+            editable: true
+        EOF
+        exec /run.sh
+    depends_on:
+      - loki
+    networks:
+      - loki
+    restart: unless-stopped
+
+networks:
+  loki:
+    driver: bridge

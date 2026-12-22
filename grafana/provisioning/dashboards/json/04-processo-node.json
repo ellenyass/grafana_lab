@@ -1,0 +1,80 @@
+{
+  "title": "Lab 04 — Processo Node.js",
+  "uid": "lab-node-process",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": { "from": "now-1h", "to": "now" },
+  "tags": ["lab", "node"],
+  "panels": [
+    {
+      "id": 1,
+      "title": "CPU (user + system)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(node_process_cpu_user_seconds_total{job=\"node-lab-app\"}[5m])",
+          "legendFormat": "user"
+        },
+        {
+          "refId": "B",
+          "expr": "rate(node_process_cpu_system_seconds_total{job=\"node-lab-app\"}[5m])",
+          "legendFormat": "system"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Memória residente",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "node_process_resident_memory_bytes{job=\"node-lab-app\"}",
+          "legendFormat": "RSS"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "bytes" } }
+    },
+    {
+      "id": 3,
+      "title": "Heap Node.js",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "node_nodejs_heap_size_used_bytes{job=\"node-lab-app\"}",
+          "legendFormat": "heap used"
+        },
+        {
+          "refId": "B",
+          "expr": "node_nodejs_heap_size_total_bytes{job=\"node-lab-app\"}",
+          "legendFormat": "heap total"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "bytes" } }
+    },
+    {
+      "id": 4,
+      "title": "Event loop lag (p99)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "node_nodejs_eventloop_lag_p99_seconds{job=\"node-lab-app\"}",
+          "legendFormat": "lag p99"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s" } }
+    }
+  ]
+}
