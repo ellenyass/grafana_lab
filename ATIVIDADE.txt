@@ -1,5 +1,7 @@
-1 Configurar Dockerfile
-2 Configurar docker-compose
-3 Testar execução dos serviços (Containers Docker, App python na porta 5005, Grafana na porta 3000, Loki através do Grafana)
-4 Executar no mínimo 3 consultas no Grafana
-5 Registrar tudo para ser anexado na atividade
+1 Configurar Dockerfile                          [CONCLUÍDO - ver Dockerfile]
+2 Configurar docker-compose                      [CONCLUÍDO - ver docker-compose.yml]
+3 Testar execução dos serviços                   [EXECUTAR localmente: docker compose up -d --build]
+4 Executar no mínimo 3 consultas no Grafana      [ver REGISTRO_ATIVIDADE.md seção 4]
+5 Registrar tudo para ser anexado na atividade   [ver REGISTRO_ATIVIDADE.md completo]
+
+Documento de entrega: REGISTRO_ATIVIDADE.md
